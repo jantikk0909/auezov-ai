@@ -226,13 +226,13 @@ export function CharacterForceGraph({
             {locale === "kz" ? activeChar.bio_kz : activeChar.bio_ru}
           </p>
 
-          {/* Ключевые цитаты героя */}
+          {/* Учебные формулировки по эпизодам */}
           {activeChar.quotes.length > 0 && (
             <div className="mt-5 space-y-2.5">
               <div className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-brass">
                 <Quote className="h-3.5 w-3.5" />
                 <span>
-                  {locale === "kz" ? "Шығармадағы дәйексөздері" : "Ключевые цитаты"}
+                  {locale === "kz" ? "Эпизодтың оқу мазмұндамасы" : "Учебный пересказ эпизода"}
                 </span>
               </div>
               {activeChar.quotes.map((q, i) => (
@@ -240,7 +240,7 @@ export function CharacterForceGraph({
                   key={i}
                   className="rounded-xl border-l-2 border-brass bg-obsidian/80 p-3 text-xs sm:text-sm italic text-parchment"
                 >
-                  {locale === "kz" ? q.kz : q.ru}
+                  {(locale === "kz" ? q.kz : q.ru).replace(/^«|»$/g, "")}
                   <div className="mt-1 not-italic text-[11px] text-brass/85">
                     — {q.chapter}
                   </div>

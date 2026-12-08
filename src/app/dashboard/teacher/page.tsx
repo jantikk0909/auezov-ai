@@ -26,8 +26,10 @@ import {
   Users
 } from "lucide-react";
 import { useApp } from "@/components/providers/AppContext";
+import { lessonReading } from "@/lib/lessons/reading-sources";
 
 ChartJS.register(CategoryScale, LinearScale, BarElement, Title, Tooltip, Legend);
+const preparedLessons = Object.values(lessonReading).sort((a, b) => a.grade - b.grade);
 
 export default function TeacherDashboardPage() {
   const router = useRouter();
@@ -36,10 +38,7 @@ export default function TeacherDashboardPage() {
   const [data, setData] = useState<any>(null);
   const [liveSync, setLiveSync] = useState<boolean>(true);
 
-  // AI-генератор ҚМЖ и тестов
-  const [kmzhTopic, setKmzhTopic] = useState(
-    "«Абай жолы» (1-кітап): Құнанбай мен жас Абайдың дүниетанымдық тартысы"
-  );
+  const [kmzhTopic, setKmzhTopic] = useState("«Абай жолы»: «Қайтқанда»");
   const [kmzhGrade, setKmzhGrade] = useState(11);
   const [kmzhOutput, setKmzhOutput] = useState("");
   const [kmzhLoading, setKmzhLoading] = useState(false);
@@ -331,25 +330,38 @@ export default function TeacherDashboardPage() {
         </div>
       </div>
 
-      {/* AI-генератор поурочных планов (ҚМЖ) и тестов за 30 секунд */}
+      {/* Поурочные планы */}
       <div className="museum-card rounded-3xl p-6 sm:p-8 space-y-4">
         <div className="flex items-center gap-2 text-brass">
           <Sparkles className="h-5 w-5" />
           <h2 className="font-serif text-2xl font-bold text-parchment">
-            {locale === "kz"
-              ? "AI-әдістемелік генератор: ҚМЖ (ҚР ОАМ №130) және тест құрастыру"
-              : "AI-генератор методических материалов (ҚМЖ и варианты тестов за секунды)"}
+            {locale === "kz" ? "Сабақ жоспары (ҚМЖ)" : "План урока (ҚМЖ)"}
           </h2>
+        </div>
+
+        <div className="flex flex-wrap gap-2">
+          {preparedLessons.map(({ title, grade }) => (
+            <button key={title} type="button" className="site-button site-button-outline"
+              onClick={() => {
+                setKmzhTopic(`«${title}»`);
+                setKmzhGrade(grade);
+                setKmzhOutput("");
+              }}>
+              {`«${title}» · ${grade}${locale === "kz" ? "-сынып" : " класс"}`}
+            </button>
+          ))}
         </div>
 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-12">
           <input
             type="text"
+            aria-label={locale === "kz" ? "Сабақ тақырыбы" : "Тема урока"}
             value={kmzhTopic}
             onChange={(e) => setKmzhTopic(e.target.value)}
             className="sm:col-span-8 rounded-xl border border-brass/35 bg-obsidian px-4 py-3 text-sm text-parchment"
           />
           <select
+            aria-label={locale === "kz" ? "Сынып" : "Класс"}
             value={kmzhGrade}
             onChange={(e) => setKmzhGrade(Number(e.target.value))}
             className="sm:col-span-2 rounded-xl border border-brass/35 bg-obsidian px-3 py-3 text-sm text-parchment"

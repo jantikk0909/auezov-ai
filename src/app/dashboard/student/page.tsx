@@ -210,8 +210,8 @@ export default function StudentDashboardPage() {
               <Bookmark className="h-4 w-4" />
               <h3 className="font-serif text-xl font-bold text-parchment">
                 {locale === "kz"
-                  ? "Таңдаулы дәйексөздер мен экспонаттар"
-                  : "Избранные цитаты и экспонаты"}
+                  ? "Таңдаулы үзінділер мен экспонаттар"
+                  : "Избранные фрагменты и экспонаты"}
               </h3>
             </div>
             <div className="space-y-2.5 max-h-60 overflow-y-auto pr-1">

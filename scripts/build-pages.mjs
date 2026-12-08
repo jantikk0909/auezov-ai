@@ -1,4 +1,5 @@
 import { spawnSync } from "node:child_process";
+import { createRequire } from "node:module";
 import { cp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -29,7 +30,7 @@ await writeFile(resolve(staging, "next.config.mjs"), `export default {
   experimental: { webpackBuildWorker: false }
 };\n`);
 
-const build = spawnSync(process.execPath, [resolve(root, "node_modules/next/dist/bin/next"), "build"], {
+const build = spawnSync(process.execPath, [createRequire(import.meta.url).resolve("next/dist/bin/next"), "build"], {
   cwd: staging,
   env: {
     ...process.env,

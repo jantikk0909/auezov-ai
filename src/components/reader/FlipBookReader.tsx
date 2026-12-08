@@ -126,18 +126,18 @@ export function FlipBookReader({
       typeof window !== "undefined"
         ? window.getSelection()?.toString().trim()
         : "";
-    const quoteToSave =
+    const passageToSave =
       selected && selected.length > 8
-        ? `«${selected}»`
-        : `«${pageText.slice(0, 145)}...»`;
+        ? selected
+        : `${pageText.slice(0, 145)}…`;
 
     await fetch("/api/bookmarks", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         type: "quote",
-        title: `${workTitle} — ${chapterTitle}`,
-        text: quoteToSave,
+        title: `${workTitle} · ${locale === "kz" ? "Оқу мазмұндамасы" : "Учебный пересказ"} · ${chapterTitle}`,
+        text: passageToSave,
         url: `/library/${workSlug}?page=${currentPage.pageNumber}`
       })
     });
@@ -234,8 +234,8 @@ export function FlipBookReader({
                 <BookmarkPlus className="h-3.5 w-3.5" />
                 <span>
                   {locale === "kz"
-                    ? "Дәйексөзді сақтау"
-                    : "Выделить / сохранить цитату"}
+                    ? "Үзіндіні сақтау"
+                    : "Сохранить фрагмент пересказа"}
                 </span>
               </>
             )}

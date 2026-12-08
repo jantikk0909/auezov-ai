@@ -1,11 +1,13 @@
 "use client";
 
 import { publicPath } from "@/lib/browser/visitor";
+
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { BookOpen, CheckCircle2, Headphones, Play, RotateCcw } from "lucide-react";
 import { useApp } from "@/components/providers/AppContext";
 import scenes from "@/lib/lessons/qaitqanda-scenes.json";
+import { abaiZholyText } from "@/lib/lessons/reading-sources";
 
 const excerptSource = "https://uba.edu.kz/storage/app/media/11%2011%2011%2011%20%20KZ%20%20KZ%20%20KZ.pdf#page=170";
 const eventCards = [scenes[2], scenes[0], scenes[1]];
@@ -182,8 +184,9 @@ export function QaitqandaMedia() {
         </details>
 
         <div className="flex flex-wrap items-center gap-x-5 gap-y-3 pt-1 text-sm text-brass-light">
-          <Link href="/library/abai-zholy?page=1" className="inline-flex items-center gap-2 underline"><BookOpen size={17} />{kz ? "Тарауды оқу" : "Читать главу"}</Link>
-          <a href={excerptSource} target="_blank" rel="noreferrer" className="underline">{kz ? "Дереккөз · «Қайтқанда» үзіндісі" : "Источник · отрывок из главы"}</a>
+          <a href={abaiZholyText} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 underline"><BookOpen size={17} />{kz ? "Түпнұсқа тарауды оқу" : "Читать оригинал главы на казахском"}</a>
+          <Link href="/library/abai-zholy?page=2" className="underline">{kz ? "Оқу мазмұндамасы" : "Учебный пересказ"}</Link>
+          <a href={excerptSource} target="_blank" rel="noreferrer" className="underline">{kz ? "Әдістемелік жинақтағы үзінді" : "Отрывок в методическом сборнике"}</a>
         </div>
       </div>
     </section>

@@ -100,6 +100,7 @@ export interface LessonStage {
   title_ru: string;
   body_kz: string;
   body_ru: string;
+  minutes?: number;
   factType?: FactType;
   mediaNote_kz?: string;
   mediaNote_ru?: string;

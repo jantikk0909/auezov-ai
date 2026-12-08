@@ -1,6 +1,7 @@
 "use client";
 
-import { fetchPublicContent, isVisitor } from "@/lib/browser/visitor";
+import { fetchPublicContent, isVisitor, publicPath } from "@/lib/browser/visitor";
+
 import React, { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
@@ -12,8 +13,7 @@ import {
   Clock,
   GraduationCap,
   Play,
-  Sparkles,
-  Volume2
+  Sparkles
 } from "lucide-react";
 import { useApp } from "@/components/providers/AppContext";
 import { CharacterEntity, LessonEntity } from "@/types/platform";
@@ -22,23 +22,35 @@ import { EightMechanicsTrainer } from "@/components/lessons/EightMechanicsTraine
 import { QaitqandaMedia } from "@/components/lessons/QaitqandaMedia";
 import { FactAuthenticityBadge, OrnamentDivider } from "@/components/layout/OrnamentDivider";
 import { audienceQr } from "@/lib/qr/defense";
+import { lessonReading } from "@/lib/lessons/reading-sources";
+
+interface LessonQuiz {
+  id: string;
+  lesson_id: string;
+  title_kz: string;
+  title_ru: string;
+  type: string;
+}
 
 function LessonsContent() {
   const searchParams = useSearchParams();
   const requestedQuiz = searchParams.get("quiz");
+  const requestedWork = searchParams.get("work");
   const requestedStage = Number(searchParams.get("stage"));
   const initialStage = requestedQuiz ? 6 : requestedStage >= 1 && requestedStage <= 8 && Number.isInteger(requestedStage) ? requestedStage : 1;
   const isJuryMode = searchParams.get("jury") === "1";
 
   const { locale } = useApp();
+  const kz = locale === "kz";
   const [lessons, setLessons] = useState<LessonEntity[]>([]);
+  const [quizzes, setQuizzes] = useState<LessonQuiz[]>([]);
   const [characters, setCharacters] = useState<CharacterEntity[]>([]);
-  const [selectedLessonId, setSelectedLessonId] = useState<string>("lesson-abai-book1");
+  const [selectedLessonId, setSelectedLessonId] = useState<string | null>(null);
   const [activeStage, setActiveStage] = useState(initialStage);
-  const [selectedQuizId, setSelectedQuizId] = useState<string>(
-    requestedQuiz || "quiz-master-8types"
-  );
+  const [selectedQuizId, setSelectedQuizId] = useState<string | null>(requestedQuiz);
+  const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
   const [lastFeedback, setLastFeedback] = useState<{
+    quizId: string;
     score: number;
     xp: number;
     wrongTopics: string[];
@@ -46,21 +58,39 @@ function LessonsContent() {
 
   useEffect(() => {
     fetchPublicContent("/api/lessons")
-      .then((r) => r.json())
+      .then((r) => {
+        if (!r.ok) throw new Error(`Lessons: ${r.status}`);
+        return r.json();
+      })
       .then((d) => {
         setLessons(d.lessons || []);
+        setQuizzes(d.quizzes || []);
         setCharacters(d.characters || []);
+        setStatus("ready");
       })
-      .catch(() => {});
+      .catch(() => setStatus("error"));
   }, []);
 
   useEffect(() => {
-    setSelectedQuizId(requestedQuiz || "quiz-master-8types");
+    setSelectedLessonId(null);
+    setSelectedQuizId(requestedQuiz);
     setActiveStage(initialStage);
-  }, [initialStage, requestedQuiz]);
+  }, [initialStage, requestedQuiz, requestedWork]);
 
+  const requestedQuizLessonId = quizzes.find((quiz) => quiz.id === requestedQuiz)?.lesson_id;
   const activeLesson =
-    lessons.find((l) => l.id === selectedLessonId) || lessons[0];
+    lessons.find((l) => l.id === selectedLessonId) ??
+    lessons.find((l) => l.id === requestedQuizLessonId) ??
+    lessons.find((l) => l.work_id === requestedWork) ??
+    lessons.find((l) => l.id === "lesson-abai-book1") ?? lessons[0];
+
+  const lessonQuizzes = quizzes.filter((quiz) => quiz.lesson_id === activeLesson?.id);
+  const activeQuiz = lessonQuizzes.find((quiz) => quiz.id === selectedQuizId) ??
+    lessonQuizzes.find((quiz) => quiz.type === "lesson") ?? lessonQuizzes[0];
+  const feedback = lastFeedback?.quizId === activeQuiz?.id ? lastFeedback : null;
+  const reading = activeLesson && lessonReading[activeLesson.work_id];
+  const isHomecomingLesson = activeLesson?.id === "lesson-abai-book1";
+  const isPreparedLesson = activeLesson?.stages.some((stage) => stage.minutes !== undefined);
 
   const lessonCharacters = characters.filter(
     (c) => c.work_id === activeLesson?.work_id
@@ -68,25 +98,30 @@ function LessonsContent() {
 
   const stageObj = activeLesson?.stages.find((s) => s.stageNumber === activeStage);
 
-  const speakStageSummary = (text: string) => {
-    if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
+  const speakStage = (text: string) => {
+    if (!("speechSynthesis" in window)) return;
     window.speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(text);
-    u.lang = locale === "kz" ? "kk-KZ" : "ru-RU";
-    window.speechSynthesis.speak(u);
+    const utterance = new SpeechSynthesisUtterance(text);
+    utterance.lang = kz ? "kk-KZ" : "ru-RU";
+    window.speechSynthesis.speak(utterance);
   };
 
   if (!activeLesson) {
+    const messages = {
+      loading: kz ? "Сабақтар жүктелуде…" : "Загружаем уроки…",
+      ready: kz ? "Жарияланған сабақ жоқ." : "Опубликованных уроков пока нет.",
+      error: kz ? "Сабақтарды жүктеу мүмкін болмады. Бетті жаңартыңыз." : "Не удалось загрузить уроки. Обновите страницу."
+    };
     return (
       <div className="mx-auto max-w-6xl px-4 py-20 text-center text-parchment-muted">
-        Сабақтар жүктелуде... / Загрузка мультимедийных уроков...
+        {messages[status]}
       </div>
     );
   }
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6">
-      {isJuryMode && (
+      {isJuryMode && activeQuiz?.id === "quiz-jury-live" && (
         <div className="mb-6 rounded-2xl border-2 border-brass bg-brass/15 p-4 text-sm text-parchment flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2 font-semibold text-brass-light">
             <Sparkles className="h-5 w-5 text-brass" />
@@ -110,12 +145,19 @@ function LessonsContent() {
       {/* Выбор урока */}
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <span className="text-xs uppercase tracking-[0.25em] text-brass">
-            8 КЕЗЕҢДІ ПЕДАГОГИКАЛЫҚ СЦЕНАРИЙ • 8 ТРЕНАЖЁР ТҮРІ
-          </span>
           <h1 className="mt-1 font-serif text-3xl sm:text-4xl font-bold text-parchment">
             {locale === "kz" ? activeLesson.title_kz : activeLesson.title_ru}
           </h1>
+          <p className="mt-2 text-sm text-parchment-muted">
+            {kz ? `${activeLesson.grade}-сынып` : `${activeLesson.grade} класс`} · {activeLesson.duration_min} {kz ? "минут" : "мин"}
+          </p>
+          {reading && isPreparedLesson && (
+            <a className="mt-3 inline-block text-sm font-semibold text-brass-light underline"
+              href={isVisitor ? publicPath(`/worksheets/${activeLesson.slug}-${locale}-worksheet.html`) : `/api/lessons/${encodeURIComponent(activeLesson.slug)}/handout?lang=${locale}`}
+              download={`${activeLesson.slug}-${locale}-worksheet.html`}>
+              {kz ? "Интернетсіз жұмыс парағын жүктеу" : "Скачать рабочий лист для офлайн-урока"}
+            </a>
+          )}
         </div>
 
         <div className="flex flex-wrap gap-2">
@@ -125,6 +167,7 @@ function LessonsContent() {
               type="button"
               onClick={() => {
                 setSelectedLessonId(l.id);
+                setSelectedQuizId(null);
                 setActiveStage(1);
               }}
               className={`inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-semibold transition-colors ${
@@ -135,7 +178,9 @@ function LessonsContent() {
             >
               <GraduationCap className="h-3.5 w-3.5" />
               <span>
-                {l.grade}-{locale === "kz" ? "сынып" : "кл."}
+                {l.stages.some((stage) => stage.minutes !== undefined) && lessonReading[l.work_id]
+                  ? `«${lessonReading[l.work_id].title}»`
+                  : kz ? l.title_kz : l.title_ru}
               </span>
             </button>
           ))}
@@ -173,10 +218,12 @@ function LessonsContent() {
         <div className="mt-6 space-y-6">
           <div className="museum-card rounded-3xl p-6 sm:p-8">
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="flex items-center gap-2 text-xs text-brass">
-                <Clock className="h-3.5 w-3.5" />
-                <span>{activeLesson.duration_min} мин</span>
-              </div>
+              {stageObj.minutes && (
+                <div className="flex items-center gap-2 text-xs text-brass">
+                  <Clock className="h-3.5 w-3.5" />
+                  <span>{stageObj.minutes} {kz ? "минут" : "мин"}</span>
+                </div>
+              )}
               {stageObj.factType && (
                 <FactAuthenticityBadge type={stageObj.factType} locale={locale} />
               )}
@@ -190,50 +237,32 @@ function LessonsContent() {
             </p>
 
             {/* Мультимедийные материалы этапа 3 */}
-            {stageObj.code === "multimedia" && activeLesson.id === "lesson-abai-book1" && <QaitqandaMedia />}
-            {stageObj.code === "multimedia" && activeLesson.id !== "lesson-abai-book1" && (
-              <div className="mt-5 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-brass/35 bg-obsidian p-4">
-                <div className="flex items-center gap-3">
-                  <div className="rounded-xl bg-brass/20 p-3 text-brass">
-                    <Volume2 className="h-5 w-5" />
-                  </div>
-                  <div>
-                    <div className="text-sm font-semibold text-parchment">
-                      {locale === "kz" ? stageObj.mediaNote_kz : stageObj.mediaNote_ru}
-                    </div>
-                    <div className="text-xs text-parchment-dim">
-                      {locale === "kz"
-                        ? "Синхронды дауыстық түсіндірме"
-                        : "Голосовое воспроизведение учебного фрагмента"}
-                    </div>
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  onClick={() =>
-                    speakStageSummary(
-                      locale === "kz" ? stageObj.body_kz : stageObj.body_ru
-                    )
-                  }
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-brass px-4 py-2.5 text-xs font-bold text-obsidian"
-                >
-                  <Play className="h-3.5 w-3.5" />
-                  <span>{locale === "kz" ? "Тыңдау" : "Прослушать разбор"}</span>
-                </button>
-              </div>
-            )}
-
-            <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-brass/15 pt-4">
-              <button
-                type="button"
-                onClick={() => setActiveStage(4)}
-                className="text-xs font-semibold text-brass hover:underline"
-              >
-                {locale === "kz"
-                  ? "→ 4-кезең: Кейіпкерлер графына өту"
-                  : "→ Перейти к графу персонажей (Этап 4)"}
+            {stageObj.code === "multimedia" && isHomecomingLesson && <QaitqandaMedia />}
+            {stageObj.code === "multimedia" && !isPreparedLesson && (
+              <button type="button" className="site-button site-button-outline mt-4"
+                onClick={() => speakStage(kz ? stageObj.body_kz : stageObj.body_ru)}>
+                <Play size={16} />{kz ? "Түсіндірмені тыңдау" : "Прослушать пояснение"}
               </button>
-
+            )}
+            <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-brass/15 pt-4">
+              <div className="flex flex-wrap gap-x-4 gap-y-2 text-sm text-brass-light">
+                {reading && !(stageObj.code === "multimedia" && isHomecomingLesson) && (
+                  <>
+                    <a href={reading.url} target="_blank" rel="noreferrer" className="underline">
+                      {reading.edition?.[locale] ?? (kz ? "Түпнұсқа мәтінді оқу" : "Читать оригинал на казахском")}
+                    </a>
+                    <Link href={reading.library} className="underline">{kz ? "Оқу мазмұндамасы" : "Учебный пересказ"}</Link>
+                  </>
+                )}
+                {stageObj.code === "context" && isHomecomingLesson && (
+                  <Link href="/map" className="underline">{kz ? "Картадан бағытты көру" : "Открыть маршрут на карте"}</Link>
+                )}
+                {stageObj.code === "context" && reading?.historyUrl && (
+                  <a href={reading.historyUrl} target="_blank" rel="noreferrer" className="underline">
+                    {kz ? "Қарқара туралы тарихи мақала" : "Историческая статья о Каркаре"}
+                  </a>
+                )}
+              </div>
               {activeStage < 8 && (
                 <button
                   type="button"
@@ -254,50 +283,43 @@ function LessonsContent() {
             <CharacterForceGraph characters={lessonCharacters} locale={locale} />
           )}
 
-          {/* Этапы 6 и 7: Практический тренажёр (все 8 типов заданий) и QR-блиц */}
-          {(stageObj.code === "practice" || stageObj.code === "final_test") && (
+          {activeQuiz && (stageObj.code === "practice" || (stageObj.code === "final_test" && !isPreparedLesson)) && (
             <div className="space-y-4">
+              {lessonQuizzes.length > 1 && (
               <div className="flex flex-wrap gap-2">
+                {lessonQuizzes.map((quiz) => (
                 <button
+                  key={quiz.id}
                   type="button"
-                  onClick={() => setSelectedQuizId("quiz-master-8types")}
+                  aria-pressed={activeQuiz.id === quiz.id}
+                  onClick={() => setSelectedQuizId(quiz.id)}
                   className={`rounded-xl border px-4 py-2.5 text-xs sm:text-sm font-semibold ${
-                    selectedQuizId === "quiz-master-8types"
+                    activeQuiz.id === quiz.id
                       ? "border-brass bg-brass text-obsidian"
                       : "border-brass/35 bg-obsidian-light text-parchment-muted"
                   }`}
                 >
-                  {locale === "kz"
-                    ? (isVisitor ? "Жаттығу (7 тапсырма түрі)" : "Толық кешенді тренажёр (барлық 8 механика + Эссе)")
-                    : (isVisitor ? "Тренажёр (7 типов заданий)" : "Полный тренажёр (все 8 типов механик + Эссе)")}
+                  {isVisitor && quiz.id === "quiz-master-8types"
+                    ? (kz ? "Жалпы тренажёр" : "Общий тренажёр")
+                    : kz ? quiz.title_kz : quiz.title_ru}
                 </button>
-                <button
-                  type="button"
-                  onClick={() => setSelectedQuizId("quiz-jury-live")}
-                  className={`rounded-xl border px-4 py-2.5 text-xs sm:text-sm font-semibold ${
-                    selectedQuizId === "quiz-jury-live"
-                      ? "border-brass bg-brass text-obsidian"
-                      : "border-brass/35 bg-obsidian-light text-parchment-muted"
-                  }`}
-                >
-                  {locale === "kz"
-                    ? "Жюри мен сыныпқа арналған жедел QR-блиц (2 сұрақ)"
-                    : "Экспресс QR-блиц для жюри и класса (2 вопроса)"}
-                </button>
+                ))}
               </div>
+              )}
 
               <EightMechanicsTrainer
-                quizId={selectedQuizId}
+                key={activeQuiz.id}
+                quizId={activeQuiz.id}
                 locale={locale}
                 onComplete={(score, xp, wrongTopics) => {
-                  setLastFeedback({ score, xp, wrongTopics });
+                  setLastFeedback({ quizId: activeQuiz.id, score, xp, wrongTopics });
                 }}
               />
             </div>
           )}
 
           {/* Этап 8: Персональный фидбек и работа над ошибками */}
-          {stageObj.code === "feedback" && (
+          {stageObj.code === "feedback" && feedback && (
             <div className="museum-card rounded-3xl p-6 sm:p-8 space-y-5">
               <div className="flex items-center gap-3">
                 <Award className="h-8 w-8 text-brass" />
@@ -308,37 +330,31 @@ function LessonsContent() {
                       : "Персональная образовательная сводка"}
                   </h3>
                   <p className="text-sm text-parchment-muted">
-                    {lastFeedback
-                      ? `${locale === "kz" ? "Соңғы нәтиже" : "Последний результат"}: ${
-                          lastFeedback.score
-                        }%${isVisitor ? "" : ` (+${lastFeedback.xp} XP)`}`
-                      : locale === "kz"
-                      ? "6–7 кезеңдегі тренажёрді орындап, нақты ұпай жинаңыз."
-                      : "Выполните задания на этапах 6–7 для формирования персонального разбора."}
+                    {`${kz ? "Соңғы нәтиже" : "Последний результат"}: ${feedback.score}%${isVisitor ? "" : ` (+${feedback.xp} XP)`}`}
                   </p>
                 </div>
               </div>
 
-              {lastFeedback && lastFeedback.wrongTopics.length > 0 ? (
+              {feedback.wrongTopics.length > 0 ? (
                 <div className="space-y-2">
                   <div className="text-xs font-semibold uppercase tracking-wider text-brass">
                     {locale === "kz"
                       ? "Қайталауға ұсынылатын тақырыптар:"
                       : "Рекомендуем повторить разделы:"}
                   </div>
-                  {lastFeedback.wrongTopics.map((wt, i) => (
+                  {Array.from(new Set(feedback.wrongTopics)).map((wt) => (
                     <div
-                      key={i}
+                      key={wt}
                       className="flex items-center justify-between rounded-xl border border-brass/25 bg-obsidian p-3 text-sm text-parchment"
                     >
                       <span>{wt}</span>
-                      <Link
-                        href="/library/abai-zholy"
+                      {reading && <Link
+                        href={reading.library}
                         className="inline-flex items-center gap-1 text-xs font-semibold text-brass hover:underline"
                       >
                         <BookOpen className="h-3.5 w-3.5" />
-                        <span>{locale === "kz" ? "Мәтінді ашу" : "Открыть в ридере"}</span>
-                      </Link>
+                        <span>{kz ? "Оқу мазмұндамасы" : "Открыть пересказ"}</span>
+                      </Link>}
                     </div>
                   ))}
                 </div>
@@ -346,9 +362,7 @@ function LessonsContent() {
                 <div className="flex items-center gap-2 text-sm text-emerald-300">
                   <CheckCircle2 className="h-4 w-4" />
                   <span>
-                    {locale === "kz"
-                      ? (isVisitor ? "Барлық негізгі тақырыптар меңгерілді!" : "Барлық негізгі тақырыптар жоғары деңгейде меңгерілді! Оқушы кабинетінде XP жаңартылды.")
-                      : (isVisitor ? "Все основные темы освоены!" : "Отличное владение материалом! Очки XP зачислены в Личный кабинет учащегося.")}
+                    {kz ? "Тренажёрдегі барлық жауап дұрыс." : "Все ответы в тренажёре верны."}
                   </span>
                 </div>
               )}

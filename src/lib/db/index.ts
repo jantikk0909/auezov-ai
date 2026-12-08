@@ -10,6 +10,7 @@ import { SEED_LESSONS, SEED_QUIZZES, SEED_QUESTIONS } from "@db/seed/lessons-and
 import { SEED_AI_DOCUMENTS, SEED_AI_CHUNKS } from "@db/seed/rag-corpus";
 import { DEMO_ACCOUNT_IDS, hashAnswerKey } from "@/lib/auth/session";
 import { audienceQr, juryQuizHref } from "@/lib/qr/defense";
+import { abaiZholyText } from "@/lib/lessons/reading-sources";
 import {
   buildDeterministicEmbedding1536,
   computeLevelFromXp,
@@ -21,6 +22,24 @@ declare global {
   var __auezovSqliteDb: DatabaseSync | undefined;
 }
 
+const lessonContentVersion = 2;
+const demoReadingBookmarks = [
+  {
+    id: "bm-1",
+    type: "quote",
+    title: "«Абай жолы», І тарау («Қайтқанда»)",
+    text: "«Үш күндік жолдың бүгінгі, соңғы күніне бала шәкірт барын салды.»",
+    url: abaiZholyText
+  },
+  {
+    id: "bm-2",
+    type: "exhibit",
+    title: "«Абай» романының бірінші кітабы: қолжазба үлгісі",
+    text: "3-зал. Абай жолы экспозициясы",
+    url: "/museum?room=abai-zholy-hall"
+  }
+];
+
 function initSqliteDatabase(): DatabaseSync {
   const dataDir = path.join(process.cwd(), "data");
   if (!fs.existsSync(dataDir)) {
@@ -28,6 +47,7 @@ function initSqliteDatabase(): DatabaseSync {
   }
   const dbPath = path.join(dataDir, "auezov_world.sqlite");
   const db = new DatabaseSync(dbPath);
+  db.exec("PRAGMA busy_timeout = 5000;");
   db.exec("PRAGMA journal_mode = WAL;");
   db.exec("PRAGMA foreign_keys = ON;");
 
@@ -43,6 +63,8 @@ function initSqliteDatabase(): DatabaseSync {
 
   if (!roleCount || Number(roleCount.cnt) === 0) {
     seedDatabase(db);
+  } else {
+    refreshLessonContent(db);
   }
 
   db.prepare(
@@ -53,6 +75,148 @@ function initSqliteDatabase(): DatabaseSync {
     audienceQr.entity_type, audienceQr.target_url, new Date().toISOString());
 
   return db;
+}
+
+function writeLessonQuizzes(db: DatabaseSync) {
+  const saveQuiz = db.prepare(`
+    INSERT INTO quizzes (id, lesson_id, title_kz, title_ru, type, time_limit, xp_reward)
+    VALUES (?, ?, ?, ?, ?, ?, ?)
+    ON CONFLICT(id) DO UPDATE SET title_kz = excluded.title_kz, title_ru = excluded.title_ru
+  `);
+  const saveQuestion = db.prepare(`
+    INSERT INTO questions (id, quiz_id, question_type, topic_tag, payload_json, correct_answer_hash, explanation_json)
+    VALUES (?, ?, ?, ?, ?, ?, ?)
+    ON CONFLICT(id) DO UPDATE SET question_type = excluded.question_type, topic_tag = excluded.topic_tag,
+      payload_json = excluded.payload_json, correct_answer_hash = excluded.correct_answer_hash,
+      explanation_json = excluded.explanation_json
+  `);
+  const hasLesson = db.prepare("SELECT 1 FROM lessons WHERE id = ?");
+  const savedQuizIds = new Set<string>();
+  for (const quiz of SEED_QUIZZES) {
+    if (!hasLesson.get(quiz.lesson_id)) continue;
+    saveQuiz.run(quiz.id, quiz.lesson_id, quiz.title_kz, quiz.title_ru, quiz.type, quiz.time_limit, quiz.xp_reward);
+    savedQuizIds.add(quiz.id);
+  }
+  for (const question of SEED_QUESTIONS) {
+    if (!savedQuizIds.has(question.quiz_id)) continue;
+    saveQuestion.run(
+      question.id, question.quiz_id, question.question_type, question.topic_tag,
+      JSON.stringify(question.payload), hashAnswerKey(question.correctAnswer),
+      JSON.stringify({ ...question.explanation, __canonicalAnswer: question.correctAnswer })
+    );
+  }
+}
+
+function writeAiChunks(db: DatabaseSync, chunks: typeof SEED_AI_CHUNKS) {
+  const saveChunk = db.prepare(`
+    INSERT INTO ai_chunks (id, document_id, content_kz, content_ru, chapter_ref, page_ref, target_url, embedding_json, keywords_norm)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+    ON CONFLICT(id) DO UPDATE SET content_kz = excluded.content_kz, content_ru = excluded.content_ru,
+      chapter_ref = excluded.chapter_ref, page_ref = excluded.page_ref, target_url = excluded.target_url,
+      embedding_json = excluded.embedding_json, keywords_norm = excluded.keywords_norm
+  `);
+  for (const chunk of chunks) {
+    const text = `${chunk.content_kz} ${chunk.content_ru} ${chunk.chapter_ref} ${chunk.keywords.join(" ")}`;
+    saveChunk.run(
+      chunk.id, chunk.document_id, chunk.content_kz, chunk.content_ru, chunk.chapter_ref,
+      chunk.page_ref, chunk.target_url, JSON.stringify(buildDeterministicEmbedding1536(text, 1536)),
+      Array.from(new Set(tokenizeNormalized(text))).join(" ")
+    );
+  }
+}
+
+function writeLessons(db: DatabaseSync) {
+  const save = db.prepare(`
+    INSERT INTO lessons (id, slug, work_id, author_id, title_kz, title_ru, grade, duration_min, deadline, stages_json, is_published)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    ON CONFLICT(id) DO UPDATE SET stages_json = excluded.stages_json
+  `);
+  for (const lesson of SEED_LESSONS) {
+    save.run(lesson.id, lesson.slug, lesson.work_id, lesson.author_id, lesson.title_kz, lesson.title_ru,
+      lesson.grade, lesson.duration_min, lesson.deadline || null, JSON.stringify(lesson.stages), lesson.is_published ? 1 : 0);
+  }
+}
+
+function writeCharacters(db: DatabaseSync) {
+  const save = db.prepare(`
+    INSERT INTO characters (id, work_id, name_kz, name_ru, archetype_kz, archetype_ru, bio_kz, bio_ru, quotes_json, relations_json)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    ON CONFLICT(id) DO UPDATE SET archetype_kz = excluded.archetype_kz, archetype_ru = excluded.archetype_ru,
+      bio_kz = excluded.bio_kz, bio_ru = excluded.bio_ru, quotes_json = excluded.quotes_json, relations_json = excluded.relations_json
+  `);
+  for (const character of SEED_CHARACTERS) {
+    save.run(character.id, character.work_id, character.name_kz, character.name_ru, character.archetype_kz, character.archetype_ru,
+      character.bio_kz, character.bio_ru, JSON.stringify(character.quotes), JSON.stringify(character.relations));
+  }
+}
+
+function writeAiDocuments(db: DatabaseSync, now: string) {
+  const save = db.prepare(`
+    INSERT INTO ai_documents (id, title, author, work_id, doc_type, verified_by, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)
+    ON CONFLICT(id) DO UPDATE SET title = excluded.title, author = excluded.author, verified_by = excluded.verified_by
+  `);
+  for (const document of SEED_AI_DOCUMENTS) {
+    save.run(document.id, document.title, document.author, document.work_id || null, document.doc_type, document.verified_by, now);
+  }
+  writeAiChunks(db, SEED_AI_CHUNKS);
+}
+
+function refreshLessonContent(db: DatabaseSync) {
+  const readVersion = db.prepare("PRAGMA user_version");
+  if (Number(readVersion.get()?.user_version) >= lessonContentVersion) return;
+
+  db.exec("BEGIN IMMEDIATE;");
+  try {
+    if (Number(readVersion.get()?.user_version) < lessonContentVersion) {
+      writeLessons(db);
+
+      const workIds = new Set(SEED_LESSONS.map((lesson) => lesson.work_id));
+      const updateWork = db.prepare(`
+        UPDATE works SET history_json = ?, summary_json = ?, analysis_json = ?, chapters_json = ?,
+          glossary_json = ?, goso_goals_json = ?, is_full_mvp = ? WHERE id = ?
+      `);
+      for (const work of SEED_WORKS) {
+        if (!workIds.has(work.id)) continue;
+        updateWork.run(JSON.stringify(work.history), JSON.stringify(work.summary), JSON.stringify(work.analysis),
+          JSON.stringify(work.chapters), JSON.stringify(work.glossary), JSON.stringify(work.goso_goals),
+          work.is_full_mvp ? 1 : 0, work.id);
+      }
+
+      writeCharacters(db);
+      writeLessonQuizzes(db);
+      writeAiDocuments(db, new Date().toISOString());
+
+      const hall = SEED_MUSEUM_ROOMS.find((room) => room.id === "room-abai-zholy");
+      if (hall) {
+        db.prepare("UPDATE museum_rooms SET subtitle_kz = ?, subtitle_ru = ? WHERE id = ?")
+          .run(hall.subtitle_kz, hall.subtitle_ru, hall.id);
+      }
+      const updateExhibit = db.prepare(`
+        UPDATE exhibits SET title_kz = ?, title_ru = ?, year_label = ?, description_kz = ?, description_ru = ?,
+          transcript_kz = NULL, transcript_ru = NULL, fact_type = ? WHERE id = ?
+      `);
+      for (const exhibit of SEED_EXHIBITS) {
+        if (exhibit.id !== "ex-abai-manuscript-1942" && exhibit.id !== "ex-chingistau-field-map") continue;
+        updateExhibit.run(exhibit.title_kz, exhibit.title_ru, exhibit.year_label, exhibit.description_kz,
+          exhibit.description_ru, exhibit.fact_type, exhibit.id);
+      }
+
+      const user = db.prepare("SELECT bookmarks_json FROM users WHERE id = ?").get(DEMO_ACCOUNT_IDS.student);
+      if (user) {
+        const bookmarks = JSON.parse(String(user.bookmarks_json)) as { id: string }[];
+        const updated = bookmarks.map((bookmark) => demoReadingBookmarks.find((sample) => sample.id === bookmark.id) ?? bookmark);
+        db.prepare("UPDATE users SET bookmarks_json = ? WHERE id = ?").run(JSON.stringify(updated), DEMO_ACCOUNT_IDS.student);
+      }
+      db.prepare("UPDATE qr_codes SET label_ru = ? WHERE id = ?")
+        .run("Зал 3: 3D-экспозиция «Путь Абая» и модель рукописи", "qr-hall-abai");
+
+      db.exec(`PRAGMA user_version = ${lessonContentVersion};`);
+    }
+    db.exec("COMMIT;");
+  } catch (error) {
+    db.exec("ROLLBACK;");
+    throw error;
+  }
 }
 
 function seedDatabase(db: DatabaseSync) {
@@ -83,22 +247,7 @@ function seedDatabase(db: DatabaseSync) {
       "Әдебиет зерттеушісі",
       1,
       "group-11a",
-      JSON.stringify([
-        {
-          id: "bm-1",
-          type: "quote",
-          title: "«Абай жолы», І тарау («Қайтқанда»)",
-          text: "«Үш күндік жолдың бүгінгі, соңғы күніне шәкірт бала барын салды.»",
-          url: "/library/abai-zholy?page=1"
-        },
-        {
-          id: "bm-2",
-          type: "exhibit",
-          title: "«Абай» романы 1-кітабының түпнұсқа қолжазбасы (1942)",
-          text: "3-зал. Абай жолы экспозициясы",
-          url: "/museum?room=abai-zholy-hall"
-        }
-      ]),
+      JSON.stringify(demoReadingBookmarks),
       now
     );
     insUser.run("user-student-2", "student-2@demo.invalid", passHash, "Ерасыл Болатұлы", 1, 620, "Абайтанушы", 1, "group-11a", "[]", now);
@@ -148,45 +297,10 @@ function seedDatabase(db: DatabaseSync) {
     }
 
     // 6. Characters
-    const insChar = db.prepare(
-      `INSERT INTO characters (id, work_id, name_kz, name_ru, archetype_kz, archetype_ru, bio_kz, bio_ru, quotes_json, relations_json)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
-    );
-    for (const c of SEED_CHARACTERS) {
-      insChar.run(
-        c.id,
-        c.work_id,
-        c.name_kz,
-        c.name_ru,
-        c.archetype_kz,
-        c.archetype_ru,
-        c.bio_kz,
-        c.bio_ru,
-        JSON.stringify(c.quotes),
-        JSON.stringify(c.relations)
-      );
-    }
+    writeCharacters(db);
 
     // 7. Lessons
-    const insLesson = db.prepare(
-      `INSERT INTO lessons (id, slug, work_id, author_id, title_kz, title_ru, grade, duration_min, deadline, stages_json, is_published)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
-    );
-    for (const l of SEED_LESSONS) {
-      insLesson.run(
-        l.id,
-        l.slug,
-        l.work_id,
-        l.author_id,
-        l.title_kz,
-        l.title_ru,
-        l.grade,
-        l.duration_min,
-        l.deadline || null,
-        JSON.stringify(l.stages),
-        l.is_published ? 1 : 0
-      );
-    }
+    writeLessons(db);
 
     // 8. Museum rooms & exhibits
     const insRoom = db.prepare(
@@ -274,30 +388,7 @@ function seedDatabase(db: DatabaseSync) {
     }
 
     // 10. Quizzes & Questions
-    const insQuiz = db.prepare(
-      "INSERT INTO quizzes (id, lesson_id, title_kz, title_ru, type, time_limit, xp_reward) VALUES (?, ?, ?, ?, ?, ?, ?)"
-    );
-    for (const qz of SEED_QUIZZES) {
-      insQuiz.run(qz.id, qz.lesson_id, qz.title_kz, qz.title_ru, qz.type, qz.time_limit, qz.xp_reward);
-    }
-
-    const insQuestion = db.prepare(
-      "INSERT INTO questions (id, quiz_id, question_type, topic_tag, payload_json, correct_answer_hash, explanation_json) VALUES (?, ?, ?, ?, ?, ?, ?)"
-    );
-    for (const q of SEED_QUESTIONS) {
-      insQuestion.run(
-        q.id,
-        q.quiz_id,
-        q.question_type,
-        q.topic_tag,
-        JSON.stringify(q.payload),
-        hashAnswerKey(q.correctAnswer),
-        JSON.stringify({
-          ...q.explanation,
-          __canonicalAnswer: q.correctAnswer
-        })
-      );
-    }
+    writeLessonQuizzes(db);
 
     // 11. Achievements & User Achievements
     const insAch = db.prepare(
@@ -405,7 +496,7 @@ function seedDatabase(db: DatabaseSync) {
       "MUSEUM3D",
       "user-teacher-demo",
       "3-зал: «Абай жолы» 3D-экспозициясы мен қолжазба",
-      "Зал 3: 3D-экспозиция «Путь Абая» и автограф 1942 г.",
+      "Зал 3: 3D-экспозиция «Путь Абая» и модель рукописи",
       "museum",
       "/museum?room=abai-zholy-hall",
       29,
@@ -428,33 +519,7 @@ function seedDatabase(db: DatabaseSync) {
     );
 
     // 14. RAG Documents & Vectorized Chunks (1536 dims + normalized FTS keywords)
-    const insDoc = db.prepare(
-      "INSERT INTO ai_documents (id, title, author, work_id, doc_type, verified_by, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)"
-    );
-    for (const d of SEED_AI_DOCUMENTS) {
-      insDoc.run(d.id, d.title, d.author, d.work_id || null, d.doc_type, d.verified_by, now);
-    }
-
-    const insChunk = db.prepare(
-      `INSERT INTO ai_chunks (id, document_id, content_kz, content_ru, chapter_ref, page_ref, target_url, embedding_json, keywords_norm)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
-    );
-    for (const ch of SEED_AI_CHUNKS) {
-      const combinedText = `${ch.content_kz} ${ch.content_ru} ${ch.chapter_ref} ${ch.keywords.join(" ")}`;
-      const vec1536 = buildDeterministicEmbedding1536(combinedText, 1536);
-      const normTokens = Array.from(new Set(tokenizeNormalized(combinedText))).join(" ");
-      insChunk.run(
-        ch.id,
-        ch.document_id,
-        ch.content_kz,
-        ch.content_ru,
-        ch.chapter_ref,
-        ch.page_ref,
-        ch.target_url,
-        JSON.stringify(vec1536),
-        normTokens
-      );
-    }
+    writeAiDocuments(db, now);
 
     // 15. Academic Audit Logs
     const insAudit = db.prepare(
@@ -479,6 +544,7 @@ function seedDatabase(db: DatabaseSync) {
       now
     );
 
+    db.exec(`PRAGMA user_version = ${lessonContentVersion};`);
     db.exec("COMMIT;");
   } catch (err) {
     db.exec("ROLLBACK;");

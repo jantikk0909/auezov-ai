@@ -1,6 +1,7 @@
 "use client";
 
 import { fetchPublicContent } from "@/lib/browser/visitor";
+
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, BookOpen, CheckCircle2, GraduationCap, Sparkles } from "lucide-react";
@@ -42,7 +43,7 @@ export default function LibraryCatalogPage() {
     <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6">
       <div className="text-center">
         <span className="text-xs uppercase tracking-[0.28em] text-brass">
-          ҚР МЖМБС БАҒДАРЛАМАСЫ • 7–11 СЫНЫП
+          {locale === "kz" ? "7–11 СЫНЫПТАРҒА АРНАЛҒАН" : "ДЛЯ 7–11 КЛАССОВ"}
         </span>
         <h1 className="mt-2 font-serif text-3xl sm:text-5xl font-bold text-parchment">
           {locale === "kz"
@@ -51,8 +52,8 @@ export default function LibraryCatalogPage() {
         </h1>
         <p className="mx-auto mt-3 max-w-2xl text-sm sm:text-base text-parchment-muted">
           {locale === "kz"
-            ? "Әр туындының оқу паспорты, жазылу тарихы, кейіпкерлер жүйесі, әдеби талдауы және көнерген сөздер сөздігі мен аудиооқылымы бар парақталмалы ридер."
-            : "Паспорта произведений по ГОСО РК, история создания, полный идейно-композиционный анализ и ридер с реалистичным перелистыванием страниц."}
+            ? "Шығармалардың оқу мазмұндамасы, әдеби талдау, кейіпкерлер, сөздік және түпнұсқа мәтіндерге сілтемелер."
+            : "Учебные пересказы, литературный анализ, персонажи, словари и ссылки на авторские тексты."}
         </p>
       </div>
 
@@ -99,7 +100,7 @@ export default function LibraryCatalogPage() {
                 {w.is_full_mvp ? (
                   <span className="inline-flex items-center gap-1 rounded-full bg-emerald-steppe px-2.5 py-1 text-[11px] font-semibold text-parchment">
                     <CheckCircle2 className="h-3 w-3 text-emerald-300" />
-                    {locale === "kz" ? "Толық ридер + аудио" : "Полный модуль MVP 1.0"}
+                    {locale === "kz" ? "Сабақ пен мазмұндама" : "Урок и пересказ"}
                   </span>
                 ) : (
                   <span className="inline-flex items-center gap-1 rounded-full border border-terracotta bg-terracotta/25 px-2.5 py-1 text-[11px] text-parchment-muted">

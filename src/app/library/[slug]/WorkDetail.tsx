@@ -1,6 +1,7 @@
 "use client";
 
 import { fetchPublicContent } from "@/lib/browser/visitor";
+
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
@@ -17,6 +18,7 @@ import { CharacterEntity, WorkEntity } from "@/types/platform";
 import { FlipBookReader } from "@/components/reader/FlipBookReader";
 import { CharacterForceGraph } from "@/components/lessons/CharacterForceGraph";
 import { OrnamentDivider } from "@/components/layout/OrnamentDivider";
+import { lessonReading } from "@/lib/lessons/reading-sources";
 
 export default function WorkDetailPage() {
   const params = useParams<{ slug: string }>();
@@ -97,15 +99,15 @@ export default function WorkDetailPage() {
                 </span>
               </Link>
             )}
-            <Link
-              href="/lessons"
+            {lessonReading[work.id] && <Link
+              href={`/lessons?work=${encodeURIComponent(work.id)}`}
               className="inline-flex items-center gap-1.5 rounded-xl border border-brass/50 bg-obsidian-light px-4 py-2.5 text-xs sm:text-sm font-semibold text-brass-light hover:bg-brass/15"
             >
               <GraduationCap className="h-4 w-4" />
               <span>
                 {locale === "kz" ? "Интерактивті сабаққа өту" : "Мультимедийный урок"}
               </span>
-            </Link>
+            </Link>}
           </div>
         </div>
 
@@ -155,8 +157,8 @@ export default function WorkDetailPage() {
             <BookOpen className="h-4 w-4" />
             <span>
               {locale === "kz"
-                ? "Парақталмалы ридер + Аудио + Сөздік"
-                : "Книжный ридер (Page-Flip + Словарь + Озвучка)"}
+                ? "Оқу мазмұндамасы"
+                : "Учебный пересказ"}
             </span>
           </button>
         )}
@@ -200,14 +202,24 @@ export default function WorkDetailPage() {
 
       <div className="mt-6">
         {tab === "reader" && work.chapters.length > 0 && (
-          <FlipBookReader
-            workTitle={locale === "kz" ? work.title_kz : work.title_ru}
-            workSlug={work.slug}
-            pages={work.chapters}
-            glossary={work.glossary}
-            locale={locale}
-            initialPage={initialPage}
-          />
+          <div className="space-y-4">
+            <div className="rounded-xl border border-brass/30 bg-obsidian-light px-4 py-3 text-sm text-parchment-muted">
+              <p>{locale === "kz" ? "Бұл беттерде шығарма оқиғалары оқу үшін ықшамдалып баяндалған. Дәйексөзді түпнұсқадан алыңыз." : "Здесь события произведения пересказаны в сокращении. Для цитирования используйте авторский текст."}</p>
+              {lessonReading[work.id] && (
+                <a href={lessonReading[work.id].url} target="_blank" rel="noreferrer" className="mt-2 inline-block font-semibold text-brass-light underline">
+                  {lessonReading[work.id].edition?.[locale] ?? (locale === "kz" ? "Түпнұсқа мәтінді оқу" : "Читать оригинал на казахском")}
+                </a>
+              )}
+            </div>
+            <FlipBookReader
+              workTitle={locale === "kz" ? work.title_kz : work.title_ru}
+              workSlug={work.slug}
+              pages={work.chapters}
+              glossary={work.glossary}
+              locale={locale}
+              initialPage={initialPage}
+            />
+          </div>
         )}
 
         {tab === "analysis" && (

@@ -1,8 +1,9 @@
 "use client";
 
+import { isVisitor } from "@/lib/browser/visitor";
+
 import React, { useState } from "react";
 import Link from "next/link";
-import { isVisitor } from "@/lib/browser/visitor";
 import {
   BookOpen,
   Compass,
@@ -124,8 +125,8 @@ export default function AuezovAiPage() {
       mode: "scholar",
       text:
         locale === "kz"
-          ? "Армысыз! Мен — верификацияланған филологиялық және мұрағаттық дереккөздер негізінде жұмыс істейтін «ӘУЕЗОВ AI» зияткерлік көмекшісімін. Жоғарыдан 4 педагогикалық режимнің бірін таңдап, мәтінмен немесе дауыспен сұрақ қойыңыз."
-          : "Здравствуйте! Я — «ӘУЕЗОВ AI», специализированный филологический ассистент на базе Hybrid RAG (температура 0.2, защита от галлюцинаций и обязательное цитирование первоисточника). Выберите одну из 4 ролей выше и задайте вопрос текстом или голосом."
+          ? "Әуезовтің шығармалары немесе өмірі туралы сұрақ қойыңыз. Жауапта оқу материалдары мен шығарма мәтініне сілтемелер беріледі."
+          : "Задайте вопрос о произведениях или жизни Ауэзова. В ответе будут ссылки на использованные материалы."
     }
   ]);
 
@@ -336,9 +337,7 @@ export default function AuezovAiPage() {
                 {msg.citations && msg.citations.length > 0 && (
                   <div className="mt-4 space-y-2 border-t border-brass/20 pt-3">
                     <div className="text-[11px] font-bold uppercase tracking-wider text-brass">
-                      {locale === "kz"
-                        ? "Тексерілген дереккөздер (басып ашыңыз):"
-                        : "Верифицированные первоисточники (кликабельно):"}
+                      {locale === "kz" ? "Пайдаланылған материалдар" : "Использованные материалы"}
                     </div>
                     {msg.citations.map((cit) => (
                       <Link
@@ -348,7 +347,7 @@ export default function AuezovAiPage() {
                       >
                         <div>
                           <span className="font-semibold text-brass-light">
-                            Дереккөз: {cit.documentTitle}
+                            {cit.documentTitle}
                           </span>{" "}
                           — {cit.chapterRef} ({cit.pageRef})
                         </div>
