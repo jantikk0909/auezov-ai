@@ -1,5 +1,6 @@
 "use client";
 
+import { publicPath } from "@/lib/browser/visitor";
 import { useEffect, useRef } from "react";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
@@ -77,7 +78,7 @@ export default function AuezovMapCanvas({
     stopsLayer.current = L.layerGroup().addTo(map);
     L.control.scale({ imperial: false }).addTo(map);
 
-    fetch("/maps/eurasia.geojson", { signal: abort.signal })
+    fetch(publicPath("/maps/eurasia.geojson"), { signal: abort.signal })
       .then((response) => {
         if (!response.ok) throw new Error("Base map not available");
         return response.json() as Promise<FeatureCollection<Geometry, { kind: string; kazakhstan?: boolean }>>;

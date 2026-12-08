@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
+import { isVisitor } from "@/lib/browser/visitor";
 import {
   BookOpen,
   Compass,
@@ -144,12 +145,13 @@ export default function AuezovAiPage() {
     setLoading(true);
 
     try {
-      const res = await fetch("/api/ai/chat", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ message: q, mode: activeMode, locale })
-      });
-      const data = await res.json();
+      const data = isVisitor
+        ? (await import("@/lib/ai/visitor-search")).visitorLiteraryAnswer(q, activeMode, locale)
+        : await (await fetch("/api/ai/chat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ message: q, mode: activeMode, locale })
+        })).json();
       setMessages((prev) => [
         ...prev,
         {

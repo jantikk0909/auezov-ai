@@ -1,5 +1,6 @@
 "use client";
 
+import { isVisitor } from "@/lib/browser/visitor";
 import { useEffect, useState } from "react";
 
 export function useShareOrigin() {
@@ -8,6 +9,10 @@ export function useShareOrigin() {
 
   useEffect(() => {
     const current = new URL(window.location.href);
+    if (isVisitor) {
+      setOrigin(current.origin);
+      return;
+    }
     const isLoopback = ["localhost", "127.0.0.1", "[::1]"].includes(current.hostname);
     const configured = process.env.NEXT_PUBLIC_APP_URL;
 

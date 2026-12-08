@@ -1,5 +1,6 @@
 "use client";
 
+import { fetchPublicContent, publicPath } from "@/lib/browser/visitor";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
@@ -53,7 +54,7 @@ function PlaceCard({ place, locale }: { place: MapLocationEntity; locale: Locale
       {media ? (
         <>
           <figure>
-            <img className="aspect-[16/9] w-full rounded-xl object-cover" src={`/images/${media.image}.webp`} alt={title} />
+            <img className="aspect-[16/9] w-full rounded-xl object-cover" src={publicPath(`/images/${media.image}.webp`)} alt={title} />
             <figcaption className="mt-2 text-sm text-parchment-muted">
               <a className="underline" target="_blank" rel="noreferrer" href={`https://commons.wikimedia.org/wiki/File:${media.photoSource}`}>{media.credit}</a>
               {" · "}
@@ -99,7 +100,7 @@ export default function DigitalMapPage() {
   useEffect(() => {
     if (loadState !== "loading") return;
     const controller = new AbortController();
-    fetch("/api/map", { signal: controller.signal })
+    fetchPublicContent("/api/map", { signal: controller.signal })
       .then((response) => {
         if (!response.ok) throw new Error("Could not load atlas data");
         return response.json();

@@ -1,5 +1,6 @@
 "use client";
 
+import { isVisitor, publicPath } from "@/lib/browser/visitor";
 import React, { useCallback, useEffect, useState } from "react";
 import { useShareOrigin } from "@/lib/qr/useShareOrigin";
 import { audienceQr, juryQuizHref } from "@/lib/qr/defense";
@@ -72,12 +73,13 @@ export default function QrSystemPage() {
   const [selectedPresetIdx, setSelectedPresetIdx] = useState<number>(0);
   const [activeQr, setActiveQr] = useState<QrRecord | null>(null);
   const [previewPng, setPreviewPng] = useState<string>("");
-  const trackUrl = origin && activeQr ? `${origin}/q/${activeQr.code}` : "";
+  const destination = activeQr && (isVisitor ? `${activeQr.target_url}/` : `/q/${activeQr.code}`);
+  const trackUrl = origin && destination ? origin + publicPath(destination) : "";
 
   const loadQrList = useCallback(async () => {
-    const res = await fetch("/api/qr", { cache: "no-store" });
-    const data = await res.json();
-    const list: QrRecord[] = data.qrCodes || [];
+    const list: QrRecord[] = isVisitor
+      ? [{ ...audienceQr, scans_count: 0, unique_visitors: 0, scan_events: [] }]
+      : (await (await fetch("/api/qr", { cache: "no-store" })).json()).qrCodes || [];
     setQrList(list);
     setActiveQr((current) => list.find((qr) => qr.id === current?.id) ?? list.find((qr) => qr.code === audienceQr.code) ?? list[0] ?? null);
   }, []);
@@ -201,8 +203,8 @@ export default function QrSystemPage() {
         </span>
         <h1 className="mt-2 font-serif text-3xl sm:text-5xl font-bold text-parchment">
           {locale === "kz"
-            ? "Фирмалық QR-кодтар генераторы және аналитикасы"
-            : "Система брендированных QR-кодов и аналитики переходов"}
+            ? (isVisitor ? "Қорғау бағытының QR-коды" : "Фирмалық QR-кодтар генераторы және аналитикасы")
+            : (isVisitor ? "QR-код маршрута защиты" : "Система брендированных QR-кодов и аналитики переходов")}
         </h1>
       </div>
 
@@ -246,8 +248,8 @@ export default function QrSystemPage() {
               <BarChart3 className="h-5 w-5" />
               <h3 className="font-serif text-2xl font-bold text-parchment">
                 {locale === "kz"
-                  ? "QR сканерлеу аналитикасы"
-                  : "Аналитика сканирований и уникальных переходов"}
+                  ? (isVisitor ? "Көрермендер бағыты" : "QR сканерлеу аналитикасы")
+                  : (isVisitor ? "Маршрут для зрителей" : "Аналитика сканирований и уникальных переходов")}
               </h3>
             </div>
 
@@ -273,7 +275,7 @@ export default function QrSystemPage() {
                           {locale === "kz" ? qr.label_kz : qr.label_ru}
                         </div>
                       </div>
-                      <div className="flex items-center gap-4 text-right">
+                      {!isVisitor && <div className="flex items-center gap-4 text-right">
                         <div>
                           <div className="font-serif text-xl font-bold text-brass">
                             {qr.scans_count}
@@ -290,7 +292,7 @@ export default function QrSystemPage() {
                             {locale === "kz" ? "Бірегей" : "Уникальных"}
                           </div>
                         </div>
-                      </div>
+                      </div>}
                     </div>
                   </div>
                 );
@@ -348,13 +350,13 @@ export default function QrSystemPage() {
               </div>
 
               <a
-                href={`/q/${activeQr.code}`}
+                href={publicPath(destination || "/jury/")}
                 className="inline-flex items-center gap-1.5 text-xs font-semibold text-brass hover:underline pt-1"
               >
                 <span>
                   {locale === "kz"
-                    ? "Трекер арқылы өтуді тексеру (/q/" + activeQr.code + ")"
-                    : "Проверить переход со счётчиком (/q/" + activeQr.code + ")"}
+                    ? (isVisitor ? "Қорғау бағытын ашу" : "Трекер арқылы өтуді тексеру (/q/" + activeQr.code + ")")
+                    : (isVisitor ? "Открыть маршрут для зрителей" : "Проверить переход со счётчиком (/q/" + activeQr.code + ")")}
                 </span>
                 <ExternalLink className="h-3.5 w-3.5" />
               </a>

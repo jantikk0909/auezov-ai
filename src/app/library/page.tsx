@@ -1,5 +1,6 @@
 "use client";
 
+import { fetchPublicContent } from "@/lib/browser/visitor";
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, BookOpen, CheckCircle2, GraduationCap, Sparkles } from "lucide-react";
@@ -26,7 +27,7 @@ export default function LibraryCatalogPage() {
   const [gradeFilter, setGradeFilter] = useState<number | "all">("all");
 
   useEffect(() => {
-    fetch("/api/works")
+    fetchPublicContent("/api/works")
       .then((r) => r.json())
       .then((d) => setWorks(d.works || []))
       .catch(() => {});

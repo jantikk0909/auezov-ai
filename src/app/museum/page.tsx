@@ -1,5 +1,6 @@
 "use client";
 
+import { fetchPublicContent, publicPath } from "@/lib/browser/visitor";
 import React, { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import dynamic from "next/dynamic";
@@ -66,7 +67,7 @@ function MuseumInner() {
   const [joystick, setJoystick] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
 
   useEffect(() => {
-    fetch("/api/museum")
+    fetchPublicContent("/api/museum")
       .then((r) => r.json())
       .then((d) => {
         setRooms(d.rooms || []);
@@ -147,7 +148,7 @@ function MuseumInner() {
     if (activeRoom?.slug === slug) return;
     const query = new URLSearchParams(searchParams.toString());
     query.set("room", slug);
-    window.history.pushState(null, "", `/museum?${query}`);
+    window.history.pushState(null, "", `${window.location.pathname}?${query}`);
   };
 
   const inspectExhibit = (exhibit: ExhibitEntity) => {
@@ -504,14 +505,14 @@ function MuseumInner() {
         <h2 id="museum-archive-title" className="font-serif text-2xl font-bold text-parchment">{locale === "kz" ? "Мұрағат материалдары" : "Архивные материалы"}</h2>
         <div className="mt-4 grid gap-4 sm:grid-cols-2">
           <a href={manuscriptSource} target="_blank" rel="noreferrer" className="flex items-center gap-4 rounded-xl border border-brass/35 p-3 hover:bg-brass/10">
-            <img src="/images/abai-manuscript.webp" width="76" height="104" className="h-24 w-[76px] rounded object-cover" alt="" />
+            <img src={publicPath("/images/abai-manuscript.webp")} width="76" height="104" className="h-24 w-[76px] rounded object-cover" alt="" />
             <div>
               <div className="font-semibold text-parchment">{locale === "kz" ? "«Абай жолы». Араб қарпіндегі қолжазба" : "«Путь Абая». Рукопись арабской графикой"}</div>
               <p className="mt-1 text-sm text-brass-light">{locale === "kz" ? "Әдебиет және өнер институты · 1-том" : "Институт литературы и искусства · том 1"}</p>
             </div>
           </a>
           <a href={portraitSource} target="_blank" rel="noreferrer" className="flex items-center gap-4 rounded-xl border border-brass/35 p-3 hover:bg-brass/10">
-            <img src="/images/auezov-archive.webp" width="76" height="104" className="h-24 w-[76px] rounded object-cover" alt="" />
+            <img src={publicPath("/images/auezov-archive.webp")} width="76" height="104" className="h-24 w-[76px] rounded object-cover" alt="" />
             <div>
               <div className="font-semibold text-parchment">{locale === "kz" ? "Мұхтар Әуезовтің архивтік фотосы" : "Архивная фотография Мухтара Ауэзова"}</div>
               <p className="mt-1 text-sm text-brass-light">{locale === "kz" ? "ҚазҰУ Абай институты · электронды көрме" : "Институт Абая КазНУ · электронная выставка"}</p>
@@ -575,7 +576,7 @@ function MuseumInner() {
 
               {showingManuscript ? (
                 <figure className="max-h-96 overflow-auto rounded-lg bg-black/35">
-                  <img src="/images/abai-manuscript.webp" alt={locale === "kz" ? "«Абай жолының» араб қарпімен жазылған қолжазба парағы" : "Лист рукописи «Пути Абая», написанный арабским письмом"}
+                  <img src={publicPath("/images/abai-manuscript.webp")} alt={locale === "kz" ? "«Абай жолының» араб қарпімен жазылған қолжазба парағы" : "Лист рукописи «Пути Абая», написанный арабским письмом"}
                     className="mx-auto block max-w-none" style={{ width: `${zoomPercent}%`, minWidth: 240 }} />
                   <figcaption className="p-3 text-sm text-brass-light">
                     <a href={manuscriptSource} target="_blank" rel="noreferrer" className="underline">{locale === "kz" ? "Басылымдағы сканды ашу" : "Открыть скан в издании"}</a>

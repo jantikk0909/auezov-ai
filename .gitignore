@@ -1,6 +1,7 @@
 node_modules/
 .next/
 .next-auezov/
+.pages-build/
 out/
 data/*.sqlite
 data/*.sqlite-journal

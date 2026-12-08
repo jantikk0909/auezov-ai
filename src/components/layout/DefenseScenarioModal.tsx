@@ -1,5 +1,6 @@
 "use client";
 
+import { isVisitor, publicPath } from "@/lib/browser/visitor";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import QRCode from "qrcode";
@@ -86,7 +87,7 @@ export function DefenseScenarioModal() {
   const linkRef = useRef<HTMLInputElement>(null);
   const fullscreenOwner = useRef(false);
   const fullscreenRequest = useRef(0);
-  const targetLink = origin ? origin + "/q/" + audienceQr.code : "";
+  const targetLink = origin ? origin + (isVisitor ? publicPath("/jury/") : "/q/" + audienceQr.code) : "";
   const hostname = origin ? new URL(origin).hostname : "";
   const secondOctet = Number(hostname.split(".")[1]);
   const isLocalNetwork = hostname.startsWith("10.") || hostname.startsWith("192.168.")
@@ -272,7 +273,11 @@ export function DefenseScenarioModal() {
                 <li key={step.time} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-brass/25 bg-obsidian/70 p-3">
                   <div>
                     <p className="font-mono text-xs font-semibold text-brass-light">{step.time}</p>
-                    <p className="mt-1 text-sm text-parchment">{kz ? step.title_kz : step.title_ru}</p>
+                    <p className="mt-1 text-sm text-parchment">
+                      {isVisitor && step.href === juryQuizHref
+                        ? (kz ? "Қазылар алқасына арналған екі сұрақтық блиц" : "Блиц из двух вопросов для жюри")
+                        : (kz ? step.title_kz : step.title_ru)}
+                    </p>
                   </div>
                   <Link href={step.href} onClick={closeDialog} className="inline-flex min-h-9 shrink-0 items-center rounded-md border border-brass/35 px-2.5 text-sm font-semibold text-brass-light hover:bg-brass/15">
                     {kz ? step.action_kz : step.action_ru}

@@ -1,5 +1,6 @@
 "use client";
 
+import { isVisitor } from "@/lib/browser/visitor";
 import React, {
   createContext,
   useCallback,
@@ -71,6 +72,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const stepIdxRef = useRef(0);
 
   const refreshUser = useCallback(async () => {
+    if (isVisitor) return;
     try {
       const res = await fetch("/api/auth/me", { cache: "no-store" });
       if (res.ok) {

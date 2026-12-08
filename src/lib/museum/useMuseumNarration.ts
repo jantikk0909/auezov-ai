@@ -1,3 +1,4 @@
+import { publicPath } from "@/lib/browser/visitor";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { ExhibitEntity, Locale } from "@/types/platform";
 import scripts from "./narration.json";
@@ -86,7 +87,7 @@ export function useMuseumNarration(locale: Locale) {
     setSubtitleText(text);
     setGuideSpeaking(true);
     if (script && audio) {
-      audio.src = `/audio/museum/${exhibit.id}-${locale}.mp3`;
+      audio.src = publicPath(`/audio/museum/${exhibit.id}-${locale}.mp3`);
       audio.onended = finish;
       audio.onerror = fallback;
       // Non-fatal when media playback is unavailable on the device.

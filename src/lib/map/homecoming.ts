@@ -1,3 +1,4 @@
+import { publicPath } from "@/lib/browser/visitor";
 import type { MapRouteEntity } from "@/types/platform";
 
 const chapterSource = "https://library.beyneu.kz/uploads/files/books/pdf/5531a5834816222280f20d1ef9e95f69/d72d187df41e10ea7d9fcdc7f5909205/384b4f949d045538.pdf#page=2";
@@ -31,7 +32,7 @@ export const homecomingStops: StoryStop[] = [
       ru: "В последний день трёхдневного пути Абай хочет выехать на рассвете. Он торопится домой."
     },
     source: chapterSource,
-    image: "/images/qaitqanda.webp",
+    image: publicPath("/images/qaitqanda.webp"),
     approximate: true
   },
   {
@@ -52,7 +53,7 @@ export const homecomingStops: StoryStop[] = [
       ru: "Абай добирается до аула Кунанбая. Улжан просит его сначала поприветствовать отца. Затем Абай обнимает бабушку Зере."
     },
     source: arrivalSource,
-    image: "/images/qaitqanda-arrival.webp",
+    image: publicPath("/images/qaitqanda-arrival.webp"),
     approximate: true
   }
 ];

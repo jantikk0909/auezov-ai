@@ -1,5 +1,6 @@
 "use client";
 
+import { publicPath } from "@/lib/browser/visitor";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { BookOpen, CheckCircle2, Headphones, Play, RotateCcw } from "lucide-react";
@@ -70,21 +71,21 @@ export function QaitqandaMedia() {
             </p>
           </div>
 
-          <video ref={videoRef} src="/video/qaitqanda.mp4" controls playsInline preload="metadata"
-            poster="/images/qaitqanda.webp" aria-label={kz ? "«Қайтқанда» тарауына бейнешолу" : "Видеообзор главы «Возвращение»"}
+          <video ref={videoRef} src={publicPath("/video/qaitqanda.mp4")} controls playsInline preload="metadata"
+            poster={publicPath("/images/qaitqanda.webp")} aria-label={kz ? "«Қайтқанда» тарауына бейнешолу" : "Видеообзор главы «Возвращение»"}
             className="aspect-video w-full scroll-mt-24 rounded-xl bg-[#0c1219]"
             onTimeUpdate={(event) => syncScene(event.currentTarget.currentTime)}
             onSeeked={(event) => syncScene(event.currentTarget.currentTime)}
             onError={() => setVideoError(true)}>
-            <track kind="captions" src="/video/qaitqanda.kk.vtt" srcLang="kk" label="Қазақша" default={kz} />
-            <track kind="subtitles" src="/video/qaitqanda.ru.vtt" srcLang="ru" label="Русский" default={!kz} />
-            <a href="/video/qaitqanda.mp4">{kz ? "Бейнені жүктеу" : "Скачать видео"}</a>
+            <track kind="captions" src={publicPath("/video/qaitqanda.kk.vtt")} srcLang="kk" label="Қазақша" default={kz} />
+            <track kind="subtitles" src={publicPath("/video/qaitqanda.ru.vtt")} srcLang="ru" label="Русский" default={!kz} />
+            <a href={publicPath("/video/qaitqanda.mp4")}>{kz ? "Бейнені жүктеу" : "Скачать видео"}</a>
           </video>
 
           {videoError && (
             <p role="status" className="text-sm text-brass-light">
               {kz ? "Бейне браузерде ойнатылмады." : "Браузер не смог воспроизвести видео."}{" "}
-              <a className="underline" href="/video/qaitqanda.mp4">{kz ? "MP4 файлын ашу" : "Открыть MP4"}</a>
+              <a className="underline" href={publicPath("/video/qaitqanda.mp4")}>{kz ? "MP4 файлын ашу" : "Открыть MP4"}</a>
             </p>
           )}
 
@@ -162,7 +163,7 @@ export function QaitqandaMedia() {
           <summary className="cursor-pointer font-semibold text-parchment">{kz ? "Аудиошолу және аудиокітап" : "Аудиообзор и аудиокнига"}</summary>
           <div className="mt-3 space-y-3">
             <p className="text-sm text-parchment-muted">{kz ? "Қысқаша аудиошолу · қазақша синтезделген дауыс" : "Краткий аудиообзор · синтезированная речь на казахском"}</p>
-            <audio controls preload="none" src="/audio/qaitqanda-sholu-kk.mp3" className="w-full max-w-lg" aria-label={kz ? "«Қайтқанда» аудиошолуы" : "Аудиообзор главы «Возвращение»"} />
+            <audio controls preload="none" src={publicPath("/audio/qaitqanda-sholu-kk.mp3")} className="w-full max-w-lg" aria-label={kz ? "«Қайтқанда» аудиошолуы" : "Аудиообзор главы «Возвращение»"} />
             <div className="flex flex-wrap gap-3">
               <button type="button" aria-expanded={playerOpen} onClick={() => setPlayerOpen(!playerOpen)} className="site-button site-button-outline">
                 <Play size={17} />{playerOpen ? (kz ? "Ойнатқышты жабу" : "Закрыть плеер") : (kz ? "Үзіндінің аудиооқылымын ашу" : "Открыть аудиочтение отрывка")}

@@ -1,5 +1,6 @@
 "use client";
 
+import { isVisitor } from "@/lib/browser/visitor";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import {
@@ -158,6 +159,7 @@ export default function WorldJourneyPage() {
   useEffect(() => {
     if (completedCount === 5 && !questRewarded) {
       setQuestRewarded(true);
+      if (isVisitor) return;
       fetch("/api/world/complete", { method: "POST" })
         .then(() => refreshUser())
         .catch(() => {});
@@ -343,7 +345,7 @@ export default function WorldJourneyPage() {
                   ? `Сюжеттік мини-квест (${completedCount}/5)`
                   : `Мини-квест исследователя (${completedCount}/5)`}
               </span>
-              <span className="font-mono text-xs text-emerald-300">+100 XP</span>
+              {!isVisitor && <span className="font-mono text-xs text-emerald-300">+100 XP</span>}
             </div>
 
             <p className="mt-2 text-xs leading-relaxed text-parchment-muted">
@@ -377,8 +379,8 @@ export default function WorldJourneyPage() {
                 <Award className="h-5 w-5 shrink-0" />
                 <span>
                   {locale === "kz"
-                    ? "Квест орындалды! +100 XP және «Жидебай саяхатшысы» бейджі берілді!"
-                    : "Квест завершён! Начислено +100 XP и бейдж «Исследователь Жидебая»!"}
+                    ? (isVisitor ? "Квест орындалды!" : "Квест орындалды! +100 XP және «Жидебай саяхатшысы» бейджі берілді!")
+                    : (isVisitor ? "Квест завершён!" : "Квест завершён! Начислено +100 XP и бейдж «Исследователь Жидебая»!")}
                 </span>
               </div>
             )}

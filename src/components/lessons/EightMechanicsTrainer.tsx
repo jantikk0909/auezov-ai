@@ -1,5 +1,6 @@
 "use client";
 
+import { isVisitor } from "@/lib/browser/visitor";
 import React, { useCallback, useEffect, useState } from "react";
 import {
   AlertTriangle,
@@ -82,11 +83,9 @@ export function EightMechanicsTrainer({
     setSubmitError(false);
     setPasteCount(0);
     try {
-      const res = await fetch(`/api/quizzes/${quizId}/start`, {
-        cache: "no-store"
-      });
-      const data = await res.json();
-      const qs: SanitizedQuestion[] = data.questions || [];
+      const qs: SanitizedQuestion[] = isVisitor
+        ? (await import("@/lib/browser/visitor-quiz")).visitorQuestions(quizId)
+        : (await (await fetch(`/api/quizzes/${quizId}/start`, { cache: "no-store" })).json()).questions || [];
       setQuestions(qs);
 
       // Инициализируем дефолтный порядок для Timeline
@@ -127,13 +126,18 @@ export function EightMechanicsTrainer({
     setSubmitting(true);
     setSubmitError(false);
     try {
-      const res = await fetch(`/api/quizzes/${quizId}/submit`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ answers, pasteCount })
-      });
-      if (!res.ok) throw new Error("Quiz submission failed");
-      const data: SubmitResult = await res.json();
+      let data: SubmitResult;
+      if (isVisitor) {
+        data = (await import("@/lib/browser/visitor-quiz")).gradeVisitorQuiz(quizId, answers);
+      } else {
+        const res = await fetch(`/api/quizzes/${quizId}/submit`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ answers, pasteCount })
+        });
+        if (!res.ok) throw new Error("Quiz submission failed");
+        data = await res.json();
+      }
       setResult(data);
       await refreshUser();
       if (onComplete) {
@@ -150,8 +154,8 @@ export function EightMechanicsTrainer({
     return (
       <div className="museum-card rounded-2xl p-8 text-center text-parchment-muted">
         {locale === "kz"
-          ? "Серверде сұрақтар реті араластырылуда (Анти-чит)..."
-          : "Серверное перемешивание вопросов и вариантов (Анти-чит)..."}
+          ? (isVisitor ? "Сұрақтар жүктелуде…" : "Серверде сұрақтар реті араластырылуда (Анти-чит)...")
+          : (isVisitor ? "Загрузка вопросов…" : "Серверное перемешивание вопросов и вариантов (Анти-чит)...")}
       </div>
     );
   }
@@ -168,8 +172,8 @@ export function EightMechanicsTrainer({
           <ShieldAlert className="h-4 w-4 text-brass" />
           <span>
             {locale === "kz"
-              ? "Анти-чит белсенді: сұрақтар серверде араластырылды, жауап кілттері клиентке жіберілмейді."
-              : "Анти-чит активен: порядок вариантов перемешан на сервере, проверка выполняется строго на Backend."}
+              ? (isVisitor ? "Жауаптар осы браузерде тексеріледі." : "Анти-чит белсенді: сұрақтар серверде араластырылды, жауап кілттері клиентке жіберілмейді.")
+              : (isVisitor ? "Ответы проверяются в этом браузере." : "Анти-чит активен: порядок вариантов перемешан на сервере, проверка выполняется строго на Backend.")}
           </span>
         </div>
         <button
@@ -543,7 +547,7 @@ export function EightMechanicsTrainer({
                   {locale === "kz" ? "НӘТИЖЕ ЖӘНЕ XP МАРАПАТЫ" : "РЕЗУЛЬТАТ И НАЧИСЛЕНИЕ ОПЫТА"}
                 </div>
                 <div className="font-serif text-3xl font-bold text-parchment">
-                  {result.score}% • +{result.xpEarned} XP
+                  {result.score}%{!isVisitor && ` • +${result.xpEarned} XP`}
                 </div>
               </div>
             </div>
