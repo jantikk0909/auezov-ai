@@ -1,0 +1,17 @@
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    container_name: auezov_world_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: auezov
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: auezov_world
+    ports:
+      - "5432:5432"
+    volumes:
+      - auezov_pgdata:/var/lib/postgresql/data
+      - ./db/schema.postgres.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+
+volumes:
+  auezov_pgdata:
