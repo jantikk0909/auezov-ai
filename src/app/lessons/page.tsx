@@ -99,9 +99,9 @@ function LessonsContent() {
             <Link href={audienceQr.target_url} className="inline-flex min-h-10 items-center rounded-lg border border-brass/50 px-3 text-sm font-semibold text-brass-light hover:bg-brass/15">
               {locale === "kz" ? "Қорғау бағыты" : "К маршруту защиты"}
             </Link>
-            <Link href="/dashboard/teacher" className="inline-flex min-h-10 items-center rounded-lg bg-brass px-3 text-sm font-bold text-obsidian">
+            {process.env.NEXT_PUBLIC_AUEZOV_VISITOR !== "1" && <Link href="/dashboard/teacher" className="inline-flex min-h-10 items-center rounded-lg bg-brass px-3 text-sm font-bold text-obsidian">
               {locale === "kz" ? "Мұғалім экраны" : "Экран учителя"}
-            </Link>
+            </Link>}
           </div>
         </div>
       )}

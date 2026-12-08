@@ -214,7 +214,7 @@ export function FlipBookReader({
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
+        {process.env.NEXT_PUBLIC_AUEZOV_VISITOR !== "1" && <div className="flex items-center gap-2">
           <button
             type="button"
             onClick={handleSaveQuote}
@@ -240,7 +240,7 @@ export function FlipBookReader({
               </>
             )}
           </button>
-        </div>
+        </div>}
       </div>
 
       {/* Книжный разворот с реалистичной 3D-анимацией перелистывания и поддержкой свайпов */}

@@ -211,7 +211,7 @@ export default function QrSystemPage() {
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
         {/* Левая колонка: Генерация за 2 клика + реестр и аналитика */}
         <div className="lg:col-span-7 space-y-6">
-          <div className="museum-card rounded-2xl p-6 space-y-4">
+          {process.env.NEXT_PUBLIC_AUEZOV_VISITOR !== "1" && <div className="museum-card rounded-2xl p-6 space-y-4">
             <h2 className="font-serif text-2xl font-bold text-parchment">
               {locale === "kz"
                 ? "1-қадам: Платформа объектісін таңдап, 2 кликпен QR жасаңыз"
@@ -238,7 +238,7 @@ export default function QrSystemPage() {
                 <span>{locale === "kz" ? "QR жасау" : "Создать QR"}</span>
               </button>
             </div>
-          </div>
+          </div>}
 
           {/* Встроенная аналитика переходов по каждому QR-коду */}
           <div className="museum-card rounded-2xl p-6 space-y-4">

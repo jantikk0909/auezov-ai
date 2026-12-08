@@ -632,7 +632,7 @@ function MuseumInner() {
                 </span>
               </button>
 
-              <button
+              {process.env.NEXT_PUBLIC_AUEZOV_VISITOR !== "1" && <button
                 type="button"
                 onClick={() => bookmarkExhibit(selectedExhibit)}
                 className="inline-flex items-center gap-1.5 rounded-xl border border-brass/45 px-4 py-2.5 text-xs font-semibold text-brass-light hover:bg-brass/15"
@@ -647,7 +647,7 @@ function MuseumInner() {
                     ? "Таңдаулыға қосу"
                     : "Сохранить экспонат"}
                 </span>
-              </button>
+              </button>}
             </div>
           </div>
         </div>

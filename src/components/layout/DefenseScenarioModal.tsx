@@ -268,7 +268,7 @@ export function DefenseScenarioModal() {
             </section>
 
             <ol className="space-y-2">
-              {DEFENSE_STEPS.map((step) => (
+              {DEFENSE_STEPS.filter((step) => process.env.NEXT_PUBLIC_AUEZOV_VISITOR !== "1" || step.href !== "/dashboard/teacher").map((step) => (
                 <li key={step.time} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-brass/25 bg-obsidian/70 p-3">
                   <div>
                     <p className="font-mono text-xs font-semibold text-brass-light">{step.time}</p>

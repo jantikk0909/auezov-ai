@@ -64,10 +64,10 @@ export function Header() {
           </button>
           <button className="site-language" type="button" onClick={() => setLocale(kz ? "ru" : "kz")}
             aria-label={kz ? "Переключить на русский" : "Қазақшаға ауысу"}>{kz ? "ҚАЗ" : "РУС"}</button>
-          <Link className="site-account" href={cabinetHref} onClick={() => setPanel(null)}
+          {process.env.NEXT_PUBLIC_AUEZOV_VISITOR !== "1" && <Link className="site-account" href={cabinetHref} onClick={() => setPanel(null)}
             aria-label={user?.fullName || cabinetLabel}>
             <UserRound size={17} /><span>{cabinetLabel}</span>
-          </Link>
+          </Link>}
           <button type="button" className="site-icon-button site-mobile-menu" onClick={() => setPanel(panel === "menu" ? null : "menu")}
             aria-label={kz ? "Мәзір" : "Меню"} aria-expanded={panel === "menu"} aria-controls="mobile-site-nav">
             {panel === "menu" ? <X size={21} /> : <Menu size={21} />}
